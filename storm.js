@@ -25,14 +25,14 @@ export function mountStorm(snapshot){
  function init(){
   renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   field.append(renderer.domElement);renderer.setClearColor(0xeeeade);
-  scenes=[panel(),panel()];controls=new OrbitControls(camera,renderer.domElement);
+  scenes=[panel(),panel(),panel()];controls=new OrbitControls(camera,renderer.domElement);
   controls.enablePan=false;controls.minZoom=.75;controls.maxZoom=4;controls.maxPolarAngle=Math.PI*.47;
   controls.addEventListener('change',draw);
   new ResizeObserver(resize).observe(field)
  }
  function resize(){
   if(!active||!field.clientWidth)return;
-  const w=field.clientWidth,h=field.clientHeight,a=w/2/h;
+  const w=field.clientWidth,h=field.clientHeight,a=w/3/h;
   renderer.setSize(w,h,false);
   const r=Math.max(4.8,5.5/a);
   Object.assign(camera,{left:-r*a,right:r*a,top:r,bottom:-r});
@@ -44,7 +44,7 @@ export function mountStorm(snapshot){
  }
  function draw(){
   if(!active||!plots)return;
-  const w=field.clientWidth/2,h=field.clientHeight;
+  const w=field.clientWidth/3,h=field.clientHeight;
   $('down').hidden=Math.abs(camera.position.z)>.1||camera.position.x>=0;
   renderer.setScissorTest(true);
   scenes.forEach(({scene},i)=>{
@@ -74,15 +74,18 @@ export function mountStorm(snapshot){
   });
   const stats=plots.map(p=>p.stats()),litres=n=>n.toFixed(1)+' L';
   $('numbers').innerHTML=[['rain','Rainfall'],['soaked','Infiltrated'],['stored','On surface'],['out','Runoff']].map(([key,name])=>
-   '<tr><td>'+name+'</td>'+stats.map(s=>'<td>'+litres(s[key])+'</td>').join('')+'</tr>').join('');
-  const delta=stats[0].out-stats[1].out;
-  $('saving').textContent=elapsed===0?'Start the storm or skip to the end to compare runoff.':Math.abs(delta)<.05?'Runoff is equal to the nearest 0.1 L.':litres(Math.abs(delta))+(delta>0?' less':' more')+' runoff with the half-moon so far.';
+   '<tr><td>'+name+'</td>'+stats.map(s=>'<td>'+s[key].toFixed(1)+'</td>').join('')+'</tr>').join('');
+  const comparison=stats.slice(1).map((s,i)=>{
+   const delta=stats[0].out-s.out;
+   return (i?'Swale':'Half-moon')+' '+(Math.abs(delta)<.05?'matches untreated runoff':litres(Math.abs(delta))+(delta>0?' less':' more')+' runoff');
+  });
+  $('saving').textContent=elapsed===0?'Start the storm or skip to the end to compare runoff.':'Compared with untreated ground • '+comparison.join(' · ');
   $('elapsed').textContent=(elapsed/60).toFixed(1)+' / '+total()+' min';
   $('event').textContent=elapsed===0?'Ready':elapsed>=total()*60?'Complete':elapsed>=v('duration')*60?'After rain':v('rate')?'Raining':'Dry';
   $('minute').value=elapsed/60;draw()
  }
  function resetModel(){
-  plots=[new Plot(terrain(v('slope'))),new Plot(terrain(v('slope'),sample))];elapsed=0;
+  plots=[undefined,...sample].map(fn=>new Plot(terrain(v('slope'),fn)));elapsed=0;
   keys.forEach((id,j)=>$(id+'Val').textContent=v(id)+[' mm/h',' min','%',' mm/h'][j]);
   $('minute').max=total();
   $('forecast').textContent=(v('rate')*v('duration')/60).toFixed(1)+' mm of rain · '+(64*v('rate')*v('duration')/60).toFixed(1)+' L per plot'
@@ -90,7 +93,7 @@ export function mountStorm(snapshot){
  function advance(target){
   if(target<elapsed)resetModel();
   const r=v('rate'),c=v('capacity'),d=v('duration');
-  while(elapsed+2<=target){plots[0].step(r,c,d);plots[1].step(r,c,d);elapsed+=2}
+  while(elapsed+2<=target){for(const plot of plots)plot.step(r,c,d);elapsed+=2}
   if(elapsed>=total()*60)playStorm(false);
   paint()
  }
@@ -110,15 +113,15 @@ export function mountStorm(snapshot){
   if(open===active)return;
   active=open;
   if(open){
-   const next=['R','D','B'].map(v).join();
-   const surface=snapshot();
-   if(shape!==next){sample=surface;shape=next;resetModel();playStorm(false)}
-   $('geometry').textContent=v('R')+' m radius · '+Math.round(v('D')*100)+' cm depth · '+v('B')+'° blade'
+   const next=['R','D','B','length'].map(v).join();
+
+   if(shape!==next){sample=snapshot();shape=next;resetModel();playStorm(false)}
+   $('geometry').textContent=v('R')+' m radius · '+v('length')+' m swale · '+Math.round(v('D')*100)+' cm depth · '+v('B')+'° blade'
   }else playStorm(false);
   document.querySelector('main').hidden=document.querySelector('footer').hidden=open;
   $('stormPane').hidden=!open;
   $('exc').classList.toggle('active',!open);$('wet').classList.toggle('active',open);
-  if(open){if(!renderer){init();orient(false)}resize();paint()}
+  window.scrollTo(0,0);if(open){if(!renderer){init();orient(false)}resize();paint()}
  }
  $('wet').onclick=()=>change(true);$('exc').onclick=$('edit').onclick=()=>change(false);
  $('overhead').onclick=()=>orient(true);$('angle').onclick=()=>orient(false);

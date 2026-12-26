@@ -23,6 +23,7 @@ function link(p,c,r){
  return (a,b)=>{let v=b.clone().sub(a);m.scale.y=v.length();m.position.lerpVectors(a,b,.5);m.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())}
 }
 // Tractor, tires, raised tread blocks and wheel hubs
+const wheels=[];
 const tractor=group(scene);
 box(tractor,iron,2.48,.76,0,3.55,.48,.83);
 box(tractor,green,3.28,1.31,0,1.99,.83,1.06);
@@ -32,7 +33,7 @@ box(tractor,iron,4.44,.72,0,.45,.35,1.27);
 for(let j=-4;j<=4;j++)box(tractor,iron,4.33,1.36,j*.09,.035,.46,.034);
 for(const s of [-1,1]){
  for(const [x,r,w] of [[1.46,.91,.49],[3.78,.61,.39]]){
-  const g=group(tractor,x,r,s*.9);
+  const g=group(tractor,x,r,s*.9);wheels.push([g,r]);
   cyl(g,black,0,0,0,r-.05,w,true);
   for(let i=0;i<28;i++){
    const t=group(g);t.rotation.z=i*pi/14;
@@ -106,21 +107,24 @@ for(let i=0;i<pos.count;i++){
  const x=pos.getX(i),z=pos.getZ(i);
  radial.push(Math.hypot(x,z));along.push(Math.atan2(z,-x)+pi/2)
 }
+let swale=false;
 let guide,previous='';
 const smooth=q=>{q=Math.min(1,Math.max(0,q));return q*q*(3-2*q)};
 function trace(R,f){
- const depth=val('D'),width=.88*Math.cos(val('B')*pi/180),key=[R,f,depth,width].join();
+ const depth=val('D'),width=.88*Math.cos(val('B')*pi/180),length=val('length'),key=[R,f,depth,width,swale,length].join();
  if(key===previous)return;previous=key;
- if(!guide||guide.userData.radius!==R){
+ const pathKey=[R,swale,length].join();
+ if(!guide||guide.userData.radius!==pathKey){
   if(guide){scene.remove(guide);guide.material.dispose();guide.geometry.dispose()}
-  const pts=Array.from({length:121},(_,i)=>new V(-R*Math.sin(pi*i/120),.012,-R*Math.cos(pi*i/120)));
+  const pts=swale?[new V(-R,.012,-length/2),new V(-R,.012,length/2)]:Array.from({length:121},(_,i)=>new V(-R*Math.sin(pi*i/120),.012,-R*Math.cos(pi*i/120)));
   guide=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineDashedMaterial({color:0x564832,dashSize:.13,gapSize:.08}));
-  guide.computeLineDistances();guide.userData.radius=R;scene.add(guide)
+  guide.computeLineDistances();guide.userData.radius=pathKey;scene.add(guide)
  }
  let cut=0,fill=0;
  for(let i=0;i<pos.count;i++){
-  const x=radial[i]-R,a=along[i];
-  const taper=smooth(Math.min(a,pi*f-a)*R/.22);
+  const x=swale?-pos.getX(i)-R:radial[i]-R,a=along[i];
+  const station=pos.getZ(i)+length/2;
+  const taper=smooth((swale?Math.min(station,length*f-station):Math.min(a,pi*f-a)*R)/.22);
   const h=x<=width/2?-depth*smooth((width/2-Math.abs(x))/(width*.28))*taper:
     Math.max(0,1-Math.abs(x-width/2-.4)/.4)*taper;
   height[i]=h;
@@ -144,7 +148,7 @@ function trace(R,f){
  // Sample the section halfway through the swept arc with bilinear interpolation.
  const angle=(pi*f-pi)/2;
  const samples=Array.from({length:161},(_,j)=>{
-  const r=R-.75+j/80,u=(4-r*Math.cos(angle))/step,v=(4+r*Math.sin(angle))/step;
+  const r=R-.75+j/80,u=(4-r*(swale?1:Math.cos(angle)))/step,v=(4+(swale?length*(f-1)/2:r*Math.sin(angle)))/step;
   const ix=Math.floor(u),iz=Math.floor(v),q=iz*(cells+1)+ix;
   const row=n=>T.MathUtils.lerp(pos.getY(n),pos.getY(n+1),u-ix);
   return [j*2,68-160*T.MathUtils.lerp(row(q),row(q+cells+1),v-iz)]
@@ -157,18 +161,27 @@ function pose(){
  let R=val('R'),D=val('D'),B=val('B'),f=manual?0:ramp(4,14);
  let A=manual?val('A'):-90*ramp(1,3)+180*f-90*ramp(16,19);
  let H=manual?val('H'):.32-(.32+D)*(ramp(3,4)-ramp(14,16));
+ const L=val('length'),reach=swale?1.7:R;
+ if(swale){
+  f=ramp(2,18);A=0;H=.32-(.32+D)*(ramp(0,2)-ramp(18,20));
+ }
+ carrier.rotation.y=swale?-pi/2:0;
+ carrier.position.set(swale?-R:0,0,swale?reach+L*(f-.5):0);
+ for(const [wheel,r] of wheels)wheel.rotation.z=swale?-L*f/r:0;
+ $('lengthOut').textContent=L.toFixed(1)+' m';
  $('A').value=A;$('H').value=H;
  $('phase').textContent=manual?'Manual':t===0?'Ready':t<1?'Brace':t<3?'Position':t<4?'Lower':t<14?'Cut':t<16?'Lift':t<19?'Return':t<20?'Retract':'Complete';
+ if(swale)$('phase').textContent=t===0?'Ready':t<2?'Lower':t<18?'Plow':t<20?'Lift':'Complete';
  $('clock').textContent=manual?'—':t.toFixed(1)+' / 20 s';
  $('time').value=t;
- for(let foot of feet)foot.position.y=manual?0:.3*(1-ramp(0,1)+ramp(19,20));
- turret.rotation.y=A*pi/180;arm.rotation.z=-Math.atan2(H,R);
- inner.scale.x=Math.hypot(R,H)-1.35;inner.position.x=-1.35-inner.scale.x/2;
- wrist.position.set(-R,H,0);blade.rotation.y=-B*pi/180;
+ for(let foot of feet)foot.position.y=swale?.3:manual?0:.3*(1-ramp(0,1)+ramp(19,20));
+ turret.rotation.y=A*pi/180;arm.rotation.z=-Math.atan2(H,reach);
+ inner.scale.x=Math.hypot(reach,H)-1.35;inner.position.x=-1.35-inner.scale.x/2;
+ wrist.position.set(-reach,H,0);blade.rotation.y=(swale?pi/2:0)-B*pi/180;
  const u=new V(0,.52,0),v=new V(-1.23,.12,0).applyQuaternion(arm.quaternion);
  barrel(u,u.clone().lerp(v,.72/u.distanceTo(v)));rod(u,v);
  $('ram').textContent=u.distanceTo(v).toFixed(3)+' m';
- $('arc').textContent=(pi*R*f).toFixed(2)+' m';
+ $('arc').textContent=((swale?L:pi*R)*f).toFixed(2)+' m';
  $('Rout').textContent=R.toFixed(2)+' m';$('Dout').textContent=Math.round(D*100)+' cm';
  $('Aout').textContent=A.toFixed(1)+'°';$('Bout').textContent=B+'°';$('Hout').textContent=Math.round(H*100)+' cm';
  trace(R,f);dirty=true;
@@ -181,6 +194,11 @@ function camera(i){
  mode=i;document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));
  const scale=Math.max(1,1.25/cam.aspect);
  orbit.target.set(.73,.95,0);
+ if(swale&&i!==3){
+  orbit.target.set(-val('R'),.4,1.2);
+  cam.position.set(...[[13,9,-6],[0,17,.003],[14,2,0]][i]).multiplyScalar(scale).add(orbit.target);
+  orbit.update();dirty=true;return
+ }
  cam.position.set(...[[-6.1,4.8,8],[0,11,.003],[0,1.35,11],[-2,1.3,1.8]][i]).multiplyScalar(scale).add(orbit.target);
  if(i===3)focusBlade();orbit.update();dirty=true
 }
@@ -193,9 +211,21 @@ for(let id of ['A','H','B','R','D'])$(id).oninput=()=>{if(id==='A'||id==='H'){ma
 orbit.addEventListener('change',()=>dirty=true);
 new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(mode)}).observe(view);
 const rig=scene.children.filter(o=>o.isGroup||o.isMesh&&o!==surface&&o.castShadow);
+const carrier=group(scene);carrier.add(...rig);
 $('hide').onclick=()=>{const hidden=$('hide').getAttribute('aria-pressed')!=='true';for(const o of rig)o.visible=!hidden;$('hide').setAttribute('aria-pressed',hidden);$('hide').textContent=hidden?'Show tractor':'Hide tractor';dirty=true};
 $('finish').onclick=()=>{manual=false;t=20;play(false);pose()};
-pose();camera(0);
+function selectPass(straight){
+ swale=straight;
+ $('moon').classList.toggle('active',!straight);$('straight').classList.toggle('active',straight);
+ $('manual').hidden=straight;$('lenControl').hidden=!straight;
+ $('radiusName').textContent=straight?'Downhill offset':'Working radius';
+ $('passName').textContent=straight?'Contour swale':'Half-moon excavator';
+ $('explain').textContent=straight?'The tractor pulls a fixed blade across the slope. The dashed line marks the cut and the spoil forms a downhill berm.':'Run the sequence or move the joints by hand. The dashed arc marks the target cut.';
+ $('reset').click();camera(0)
+}
+$('moon').onclick=()=>selectPass(false);$('straight').onclick=()=>selectPass(true);
+$('length').oninput=pose;
+selectPass(location.hash==='#swale');
 let last=performance.now();
 function frame(now){
  if(playing){t=Math.min(20,t+Math.min(.25,(now-last)/1000)*val('speed'));if(t===20)play(false);pose()}
@@ -206,13 +236,18 @@ requestAnimationFrame(frame)
 // Storm comparison uses a snapshot of the completed earthworks mesh.
 import {mountStorm} from './storm.js';
 mountStorm(()=>{
- const saved=[manual,t];play(false);manual=false;t=20;pose();
+ const saved=[manual,t,swale];play(false);
+ const surfaces=[false,true].map(straight=>{
+ swale=straight;trace(val('R'),1);
  const field=new Float64Array(pos.count);
  for(let i=0;i<field.length;i++)field[i]=pos.getY(i);
- [manual,t]=saved;pose();
+
  return (x,z)=>{
   const u=(x+4)/step,v=(z+4)/step,a=Math.floor(u),b=Math.floor(v),j=b*(cells+1)+a;
   const row=n=>T.MathUtils.lerp(field[n],field[n+1],u-a);
   return T.MathUtils.lerp(row(j),row(j+cells+1),v-b)
  }
+ });
+ [manual,t,swale]=saved;pose();
+ return surfaces;
 });
