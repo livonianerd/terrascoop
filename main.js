@@ -22,8 +22,6 @@ function link(p,c,r){
  const m=cyl(p,c,0,0,0,r,1);
  return (a,b)=>{let v=b.clone().sub(a);m.scale.y=v.length();m.position.lerpVectors(a,b,.5);m.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())}
 }
-const floor=box(scene,0xd4be98,0,-.061,0,100,.12,100);floor.castShadow=false;
-const grid=new T.GridHelper(32,32,0x927c57,0x927c57);grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
 // Tractor, tires, raised tread blocks and wheel hubs
 const tractor=group(scene);
 box(tractor,iron,2.48,.76,0,3.55,.48,.83);
@@ -88,25 +86,70 @@ for(let j=0;j<12;j++){
 }
 box(blade,iron,0,.035,.08,.88,.07,.09);
 for(let j=-3;j<=3;j++)cyl(blade,metal,j*.115,.045,.132,.014,.023,true);
-// Swept strip and illustrative spoil ridge
-let track=group(scene);
-function trace(radius,fraction){
- while(track.children.length){let o=track.children[0];track.remove(o);o.geometry.dispose();o.material.dispose()}
- const pt=(r,a,h)=>new V(-r*Math.cos(a),h,r*Math.sin(a));
- let points=Array.from({length:121},(_,i)=>pt(radius,pi*(i/120-.5),.018));
- let line=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineDashedMaterial({color:0x564832,dashSize:.13,gapSize:.08}));
- line.computeLineDistances();track.add(line);
- if(!fraction)return;
- for(const [offset,width,h,c] of [[0,.31,.009,0x87512e],[.42,.16,.105,0xbb7d48]]){
-  const vertices=[],index=[];
-  for(let j=0;j<=100;j++){
-   let a=pi*(fraction*j/100-.5);
-   for(let k=-1;k<=1;k++)vertices.push(...pt(radius+offset+width*k,a,k===0?h:.006).toArray());
-   if(j)for(let k=0;k<2;k++){let n=3*j+k;index.push(n-3,n,n+1,n-3,n+1,n-2)}
-  }
-  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(index);geo.computeVertexNormals();
-  part(track,geo,c,0,0,0).material.side=T.DoubleSide
+// Height field, 4 cm cells. Reconstruct from the current pose for reversible scrubbing.
+const cells=200,step=8/cells,soil=new T.PlaneGeometry(8,8,cells,cells);
+soil.rotateX(-pi/2);
+const pos=soil.attributes.position, colors=new T.BufferAttribute(new Float32Array(pos.count*3),3);
+soil.setAttribute('color',colors);
+const surface=new T.Mesh(soil,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
+surface.receiveShadow=true;scene.add(surface);
+for(const [x,z,w,d] of [[-27,0,46,100],[27,0,46,100],[0,-27,8,46],[0,27,8,46]]){
+ const tile=box(scene,0xd4be98,x,-.05,z,w,.1,d);tile.castShadow=false
+}
+const grid=new T.GridHelper(32,32,0x927c57,0x927c57);
+grid.material.transparent=true;grid.material.opacity=.22;grid.position.y=.002;
+grid.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec2 groundXZ; void main() { if(length(groundXZ)<3.95) discard;');s.vertexShader=s.vertexShader.replace('void main() {','varying vec2 groundXZ; void main() { groundXZ=position.xz;')};
+scene.add(grid);
+const sand=new T.Color(0xd4be98),cutColor=new T.Color(0x854628),fillColor=new T.Color(0xc77c40),shade=new T.Color();
+const radial=[],along=[],height=new Float64Array(pos.count);
+for(let i=0;i<pos.count;i++){
+ const x=pos.getX(i),z=pos.getZ(i);
+ radial.push(Math.hypot(x,z));along.push(Math.atan2(z,-x)+pi/2)
+}
+let guide,previous='';
+const smooth=q=>{q=Math.min(1,Math.max(0,q));return q*q*(3-2*q)};
+function trace(R,f){
+ const depth=val('D'),width=.88*Math.cos(val('B')*pi/180),key=[R,f,depth,width].join();
+ if(key===previous)return;previous=key;
+ if(!guide||guide.userData.radius!==R){
+  if(guide){scene.remove(guide);guide.material.dispose();guide.geometry.dispose()}
+  const pts=Array.from({length:121},(_,i)=>new V(-R*Math.sin(pi*i/120),.012,-R*Math.cos(pi*i/120)));
+  guide=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineDashedMaterial({color:0x564832,dashSize:.13,gapSize:.08}));
+  guide.computeLineDistances();guide.userData.radius=R;scene.add(guide)
  }
+ let cut=0,fill=0;
+ for(let i=0;i<pos.count;i++){
+  const x=radial[i]-R,a=along[i];
+  const taper=smooth(Math.min(a,pi*f-a)*R/.22);
+  const h=x<=width/2?-depth*smooth((width/2-Math.abs(x))/(width*.28))*taper:
+    Math.max(0,1-Math.abs(x-width/2-.4)/.4)*taper;
+  height[i]=h;
+  if(h<0)cut-=h;else fill+=h
+ }
+ // All nonzero nodes are interior with equal tributary area.
+ if(!fill){height.fill(0);cut=0}
+ const scale=fill?cut/fill:0;
+ let peak=0,volume=0;
+ for(let i=0;i<pos.count;i++){
+  const h=height[i]>0?height[i]*scale:height[i];pos.setY(i,h);
+  if(h>0){volume+=h;peak=Math.max(h,peak)}
+  shade.copy(sand).lerp(h<0?cutColor:fillColor,Math.min(1,Math.abs(h)*18));
+  colors.setXYZ(i,shade.r,shade.g,shade.b)
+ }
+ pos.needsUpdate=colors.needsUpdate=true;soil.computeVertexNormals();
+ $('removed').textContent=(cut*step*step).toFixed(3)+' m³';
+ $('placed').textContent=(volume*step*step).toFixed(3)+' m³';
+ $('peak').textContent=(peak*100).toFixed(1)+' cm';
+ $('width').textContent=Math.round(width*100)+' cm';
+ // Sample the section halfway through the swept arc with bilinear interpolation.
+ const angle=(pi*f-pi)/2;
+ const samples=Array.from({length:161},(_,j)=>{
+  const r=R-.75+j/80,u=(4-r*Math.cos(angle))/step,v=(4+r*Math.sin(angle))/step;
+  const ix=Math.floor(u),iz=Math.floor(v),q=iz*(cells+1)+ix;
+  const row=n=>T.MathUtils.lerp(pos.getY(n),pos.getY(n+1),u-ix);
+  return [j*2,68-160*T.MathUtils.lerp(row(q),row(q+cells+1),v-iz)]
+ });
+ $('section').setAttribute('d','M0 116 L'+samples.join(' L')+' L320 116 Z');
 }
 let t=0,manual=false,playing=false,mode=0,dirty=true;
 const ramp=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
@@ -149,6 +192,9 @@ $('time').oninput=()=>{manual=false;t=val('time');play(false);pose()};
 for(let id of ['A','H','B','R','D'])$(id).oninput=()=>{if(id==='A'||id==='H'){manual=true;t=0;play(false)}pose()};
 orbit.addEventListener('change',()=>dirty=true);
 new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(mode)}).observe(view);
+const rig=scene.children.filter(o=>o.isGroup||o.isMesh&&o!==surface&&o.castShadow);
+$('hide').onclick=()=>{const hidden=$('hide').getAttribute('aria-pressed')!=='true';for(const o of rig)o.visible=!hidden;$('hide').setAttribute('aria-pressed',hidden);$('hide').textContent=hidden?'Show tractor':'Hide tractor';dirty=true};
+$('finish').onclick=()=>{manual=false;t=20;play(false);pose()};
 pose();camera(0);
 let last=performance.now();
 function frame(now){
