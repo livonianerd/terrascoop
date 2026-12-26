@@ -191,7 +191,7 @@ $('reset').onclick=()=>{manual=false;t=0;play(false);pose()};
 $('time').oninput=()=>{manual=false;t=val('time');play(false);pose()};
 for(let id of ['A','H','B','R','D'])$(id).oninput=()=>{if(id==='A'||id==='H'){manual=true;t=0;play(false)}pose()};
 orbit.addEventListener('change',()=>dirty=true);
-new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(mode)}).observe(view);
+new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(mode)}).observe(view);
 const rig=scene.children.filter(o=>o.isGroup||o.isMesh&&o!==surface&&o.castShadow);
 $('hide').onclick=()=>{const hidden=$('hide').getAttribute('aria-pressed')!=='true';for(const o of rig)o.visible=!hidden;$('hide').setAttribute('aria-pressed',hidden);$('hide').textContent=hidden?'Show tractor':'Hide tractor';dirty=true};
 $('finish').onclick=()=>{manual=false;t=20;play(false);pose()};
@@ -202,3 +202,17 @@ function frame(now){
  last=now;if(dirty){gl.render(scene,cam);dirty=false}requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+// Storm comparison uses a snapshot of the completed earthworks mesh.
+import {mountStorm} from './storm.js';
+mountStorm(()=>{
+ const saved=[manual,t];play(false);manual=false;t=20;pose();
+ const field=new Float64Array(pos.count);
+ for(let i=0;i<field.length;i++)field[i]=pos.getY(i);
+ [manual,t]=saved;pose();
+ return (x,z)=>{
+  const u=(x+4)/step,v=(z+4)/step,a=Math.floor(u),b=Math.floor(v),j=b*(cells+1)+a;
+  const row=n=>T.MathUtils.lerp(field[n],field[n+1],u-a);
+  return T.MathUtils.lerp(row(j),row(j+cells+1),v-b)
+ }
+});

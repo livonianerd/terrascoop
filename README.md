@@ -19,3 +19,13 @@ The 20 s sequence is illustrative. No valve response, soil resistance, pressure,
 [Open the demo](https://livonianerd.github.io/terrascoop/). Choose **Finish cut**, then **Hide tractor**. Rotate to a low angle to inspect the berm. Adjust the depth or blade angle and compare the excavated and deposited volumes. The profile samples a 2 m section at the midpoint of the completed arc. The default completed pass should report 0.551 cubic meters on each side of the volume balance. Reset returns both to zero. Slider changes recalculate the entire pass. Replaying does not accumulate soil.
 
 Keep main.js beside build.cjs and template.html. After editing, run `npm run build` and commit the regenerated index.html with the source.
+
+## Phase 4 · Storm comparison
+
+[Run a storm](https://livonianerd.github.io/terrascoop/#storm). Start the storm or skip to the end, then compare the two water balances. Scrub the timeline or change the rain rate, duration, infiltration capacity or slope to recompute both plots at the selected time. Select Excavator to alter the geometry. Storm uses a completed pass even if the machine is paused. It restores your machine pose and pauses the cycle.
+
+Each 8 × 8 m plot receives the same storm followed by 15 minutes of drainage. The soil mesh is resampled at 64 × 64 cell centers. Positive X is uphill. The water solver in hydrology.mjs adds rain and removes up to the specified constant infiltration capacity every two seconds. Each adjacent pair transfers 45% of its surface elevation difference, capped by available water. The sweep order alternates. The low edge drains freely even at zero slope. Other edges are closed. The water balance in liters is rainfall = infiltration + remaining surface water + cumulative runoff. The display doubles vertical dimensions. Visual rain streaks are illustrative.
+
+This is an uncalibrated comparison of surface storage and routing. The time step, grid, outlet and transfer rule affect runoff. There is no upstream catchment, evapotranspiration, saturation feedback or erosion. Water left on the surface may still drain or infiltrate later. Do not use these results as field performance estimates.
+
+Run `node test-water.mjs` to verify conservation and nonnegative water depth across six scenarios. Keep storm.js and hydrology.mjs beside main.js when rebuilding.

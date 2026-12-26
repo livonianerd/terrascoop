@@ -1,10 +1,18 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>TerraScoop | Half-moon excavator</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>TerraScoop | Earthworks and rainfall</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#eff1ec;color:#1b3733;font:15px/1.5 system-ui,sans-serif;max-width:1540px;padding:0 3vw 24px}header,nav,section,.line{display:flex;align-items:center;gap:8px}header{justify-content:space-between;padding:18px 0}strong{font-size:24px;letter-spacing:-1px}i{display:inline-block;width:26px;height:14px;border-radius:0 0 30px 30px;border:5px solid #df752f;border-top:none;margin-right:8px}small,output,.num{font:600 12px/1.5 monospace;letter-spacing:.04em}small{color:#55706a;text-transform:uppercase}
 main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,aside{border-radius:18px;background:#fff;overflow:hidden}#view{height:clamp(420px,64vh,820px);position:relative;background:#eee4cf}canvas{display:block;width:100%;height:100%;touch-action:none}nav,.hint{position:absolute;left:16px;z-index:1}nav{top:16px}.hint{bottom:12px;font-size:12px;pointer-events:none;background:#fffD;border-radius:6px;padding:4px 9px}button,select{font:600 14px system-ui;border:1px solid #d7dfd9;color:inherit;border-radius:9px;padding:10px 13px;cursor:pointer;background:white}button:hover{background:#eef5e9}button.active,#run{background:#174e42;color:white;border-color:#174e42}section{padding:16px;flex-wrap:wrap}#run{min-width:112px}aside{padding:22px}h1{font-size:25px;line-height:1.15;letter-spacing:-.8px;margin:6px 0 12px}p{margin:8px 0 16px;font-size:14px;color:#526660}.line{justify-content:space-between}label{display:block;margin:14px 0;font-weight:500}output{float:right;background:#eef3ef;padding:2px 6px;border-radius:4px}input{width:100%;margin:9px 0 0;accent-color:#c35d21;cursor:pointer}section input{width:auto;flex:1;min-width:60px;margin:0}.stats{padding:14px;background:#f1f5f1;border-radius:12px;font-size:14px;line-height:2}.num{font-size:14px}hr{border:0;border-top:1px solid #e4e9e2;margin:18px 0}footer{font-size:13px;color:#51645d;margin:14px 0}summary{cursor:pointer;font-weight:600}
 @media(max-width:900px){main{grid-template-columns:1fr}#view{height:55vh;min-height:340px}section{padding:10px}button,select{padding:9px}nav{left:9px;top:9px}header small{font-size:10px}aside{padding:16px}}
-.earth{display:grid;grid-template-columns:1fr 1.3fr;gap:22px;padding:14px 20px;border-top:1px solid #eee}.earth .line{margin-top:6px}.earth b{font:600 14px monospace}@media(max-width:550px){.earth{grid-template-columns:1fr;gap:10px}} </style>
-<header><strong><i></i>TerraScoop</strong><small>Earthworks / 03</small></header>
+.earth{display:grid;grid-template-columns:1fr 1.3fr;gap:22px;padding:14px 20px;border-top:1px solid #eee}.earth .line{margin-top:6px}.earth b{font:600 14px monospace}@media(max-width:550px){.earth{grid-template-columns:1fr;gap:10px}} 
+[hidden]{display:none!important}.tabs{display:flex;gap:4px}.intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+#geometry,.key{font-size:13px;color:#45635b}.stormgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+#field{position:relative;height:clamp(280px,31vw,460px);background:#edece2;overflow:hidden}
+.tag,#down{position:absolute;top:12px;left:25%;transform:translateX(-50%);background:#ffffffe6;padding:4px 12px;border-radius:8px;pointer-events:none;font-weight:600;white-space:nowrap}.right{left:75%}#down{left:50%;top:auto;bottom:8px;font-size:12px}
+.key{display:flex;align-items:center;gap:6px;padding:10px 16px;flex-wrap:wrap}.key i{margin:0;width:68px;height:10px;background:linear-gradient(90deg,#dac7a8,#6bbddd,#09689d);border-radius:3px;border:0}.key span{margin-left:auto}
+#rainPlay{background:#145c70;color:white}.balance{padding:12px 18px 20px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 0;border-bottom:1px solid #e8eeeb}th:first-child,td:first-child{text-align:left}#saving{background:#e2f1f4;color:#134c60;border-radius:9px;padding:10px}#stormPane details{margin:16px 0}#stormPane section{padding-top:4px}
+@media(max-width:960px){.stormgrid{grid-template-columns:1fr}#field{height:44vw;min-height:225px}header small{display:none}.key span{display:none}.tag{font-size:12px}#stormPane section{padding:8px}#stormPane section input{order:4;flex-basis:100%}.balance{padding:12px;font-size:13px}table{font-size:12px}.intro h1{font-size:22px}header strong{font-size:19px}.tabs button{font-size:13px;padding:8px}}
+</style>
+<header><strong><i></i>TerraScoop</strong><small>Rainfall / 04</small><div class="tabs"><button id="exc" class="active">Excavator</button><button id="wet">Storm</button></div></header>
 <main><article><div id="view"><nav><button class="active">Orbit</button><button>Plan</button><button>Side</button><button>Blade</button></nav><div class="hint">Drag to rotate · Scroll or pinch to zoom</div></div>
 <section><button id="run">Run cycle</button><button id="reset">Reset</button><input type=range id="time" aria-label="Cycle time" min=0 max=20 step=.01 value=0><select id="speed" aria-label="Playback rate"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></section><div class="earth"><div><small>Earthworks</small><div class="line">Excavated <b id="removed"></b></div><div class="line">Deposited <b id="placed"></b></div><div class="line">Berm peak <b id="peak"></b></div><div class="line">Cut width <b id="width"></b></div></div>
 <div><small>Mid-cut section · 2 m span</small>
@@ -22,4 +30,28 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,asi
 <label>Edge above grade<output id="Hout"></output><input id="H" type=range min=-.25 max=.45 value=.32 step=.001></label>
 </aside></main>
 <footer><details><summary>Cycle and engineering assumptions</summary><p>From the centered position, the stabilizers lower and the arm slews to the start. The blade descends, sweeps 180° in 10 seconds, lifts, returns to center and the feet retract. Manual mode deploys the feet and clears the cut preview. Reset restores the initial pose. Changing the geometry redraws the current pose.</p><p>The model keeps the blade upright with a compensating wrist and adjusts extension to hold the horizontal radius. Pin spacing measures the distance between lift cylinder anchors. The blade cuts a 4 cm height grid. Projected width equals 88 cm times the cosine of blade angle. A tapered channel supplies an 80 cm wide triangular berm. The model conserves volume at unchanged density, with no compaction, erosion, soil failure or water flow. The measured section follows the midpoint of the completed sweep. Loads, clearance, stroke limits and stability are unverified. Illustrative kinematics only.</p></details></footer>
+<div id="stormPane" hidden>
+<div class="intro"><div><small>Paired plots · 8 × 8 m each</small><h1>Where does the rain go?</h1></div><span id="geometry"></span></div>
+<div class="stormgrid">
+<article>
+<div id="field"><div class="tag">Untreated</div><div class="tag right">Half-moon</div><span id="down">↓ Downhill</span></div>
+<div class="key">Surface depth <i></i> 0–20+ mm <span>Drag to orbit · Pinch to zoom</span></div>
+<section><button id="rainPlay">Start storm</button><button id="dry">Reset</button><input id="minute" aria-label="Storm timeline" type="range" min="0" max="45" step="1" value="0"><button id="end">Skip to end</button></section>
+<div class="balance">
+<div class="line"><b id="event"></b><b id="elapsed"></b></div>
+<table><thead><tr><th>Water balance</th><th>Untreated</th><th>Half-moon</th></tr></thead>
+<tbody id="numbers"></tbody></table>
+<div id="saving"></div></div></article>
+<aside><small>Storm settings</small>
+<label>Rain intensity<output id="rateVal"></output><input id="rate" type=range min=0 max=120 step=5 value=50></label>
+<label>Rain duration<output id="durationVal"></output><input id="duration" type=range min=5 max=60 step=5 value=30></label>
+<label>Ground slope<output id="slopeVal"></output><input id="slope" type=range min=0 max=12 step=.5 value=4></label>
+<label>Infiltration capacity<output id="capacityVal"></output><input id="capacity" type=range min=0 max=40 step=1 value=8></label>
+<div class="stats" id="forecast"></div>
+<p>Rain stops before the last 15 minutes. Watch stored water soak in or drain away.</p>
+<div class="line"><button id="overhead">Top view</button><button id="angle">Oblique view</button></div>
+<hr><small>Half-moon geometry</small><p>Uses a completed pass with your excavator settings. Change the radius, depth or blade angle in the Excavator tab.</p>
+<button id="edit">Edit excavation</button></aside></div>
+<details><summary>How the storm model works</summary><p>Both plots start dry. Each receives uniform rainfall on a 64 × 64 grid. Every two seconds, water infiltrates up to the selected constant rate. Water then moves between neighboring cells according to differences in water surface elevation. The downhill boundary drains freely, the other three edges are closed. There is no inflow from outside the plot.</p><p>Blue shows surface water, including shallow runoff. Terrain height is doubled for visibility. The animation compresses time and the rain streaks are illustrative. This simplified routing model is uncalibrated. It omits erosion, changing soil saturation, vegetation and groundwater. Use it to compare scenarios, not to size earthworks. Totals are rounded independently.</p></details>
+</div>
 <script>/*BUNDLE*/</script></html>
