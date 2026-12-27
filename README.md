@@ -63,3 +63,17 @@ The planner uses the tractor's 2.32 m wheelbase, a rear axle 1.46 m ahead of the
 The planner reserves a 10 m site margin and samples clearance at intervals of at most 24 cm against a 4.7 m disk around the axle. Tree and rock positions are fixed for each seed. They do not affect hydrology. This is a simulation with no dynamic obstacles, steering-rate control, grade stability calculation, collision checks against earlier berms or full vehicle dynamics. The planner does not guarantee maximum coverage or a globally shortest path. CSV exports describe excavation centers only.
 
 Run node test-mission.mjs for routing, clearance, timing and conservation checks, plus node test-water.mjs and node test-engineering.mjs for the other tabs.
+
+## Phase 9 · Agriculture
+
+[Compare one-hectare harvests](https://livonianerd.github.io/terrascoop/#agriculture). Select sorghum or maize. Run season starts with sowing from the opening preview. Plant and Harvest jump to those operations. Scrub the timeline to inspect blue rainfall bars, the green available-water line and the seasonal crop display. Select a comparison row to inspect its planting pattern. The CSV includes all five completed budgets. Seasonal estimates are scenario outputs, not measured field yields or current market prices.
+
+### Model boundaries
+
+Field supplies the terrain, obstacles and reachable half-moon centers. Excavator supplies half-moon radius and blade width. Engineering supplies the half-moon earthworks cost. The seasonal bucket is independent of the event-scale Storm tab. The examples use synthetic daily rain normalized to the requested total. A single representative root zone per treatment receives direct rain less runoff plus a fraction of runoff from an adjacent donor area. Drainage removes water above capacity. Evaporation varies by growth stage. Transpiration falls with soil water below 45% of capacity. No roots are modeled outside the planted footprint.
+
+Potential yield is multiplied by nutrient sufficiency and the seasonal response 1 − Ky × (1 − actual ET / demand), clamped to [0,1]. The FAO [seasonal response factors](https://www.fao.org/4/X0490E/x0490e0e.htm) are 0.90 for sorghum and 1.25 for maize. Illustrative planting density, potential yields, season lengths, water demand, prices, nutrient assumptions, timing and hardware costs require local calibration. Severe drought, flood damage and real soil chemistry are not represented adequately for farm decisions.
+
+The basic contour option uses paired rows in a one-meter strip, inspired by [South African mechanized rainwater harvesting](https://scholar.ufs.ac.za/server/api/core/bitstreams/67138a42-28da-4bc6-84d6-b2caa8373c0c/content). Machine icons are schematic. Each placement represents 0.125 square meters. Interior-only half-moon planting is a conservative design choice for testing, not a rule. Precision contour uses identical agronomy to tractor contour, with independent collection loss and operating cost. Earthworks are divided over the selected number of seasons. Margin excludes costs not entered.
+
+Run node test-agriculture.mjs to check daily water balance, the five plans, budgets, harvest losses, rain sequences and zero-resource cases. Keep agriculture.mjs and harvest.js in the build directory.

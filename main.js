@@ -284,3 +284,5 @@ function fieldTractor(){
  }
  return {rig:copy,animate}
 }
+import {installHarvest} from './harvest.js';
+installHarvest(()=>play(false));
