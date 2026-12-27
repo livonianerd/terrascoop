@@ -1,3 +1,4 @@
+import {installOutlook} from './outlook.js';
 import {cropTypes,settings,names,weather,layout,season} from './agriculture.mjs';
 import {plan} from './mission.mjs';
 import {defaults} from './engineering.mjs';
@@ -162,4 +163,5 @@ export function installHarvest(pause){
   window.scrollTo(0,0)
  };
  preset(true);if(location.hash==='#agriculture')$('ag').click()
+ installOutlook(()=>{stop();return {m,p,geoms:series.map(s=>s.geometry)}});
 }
