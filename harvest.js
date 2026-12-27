@@ -1,3 +1,4 @@
+import {installHybrid} from './hybrid-view.js';
 import {installOutlook} from './outlook.js';
 import {cropTypes,settings,names,weather,layout,season} from './agriculture.mjs';
 import {plan} from './mission.mjs';
@@ -16,7 +17,7 @@ const groups=[
  ['price','Grain price','$/t',50,650,5],['seedCost','Crop inputs','$/planted ha',0,750,10],
  ['compost','Compost applied','$/planted ha',0,650,10],['passCost','Tractor operations','$/field',0,500,5],
  ['basinCost','Basin operations','$/field',0,500,5],['robotCost','Precision operations','$/field',0,750,5],
- ['contourCost','Build contour strips','$/field',0,750,10],['years','Earthwork lifetime','seasons',1,10,1]]]
+ ['contourCost','Build contour strips','$/field',0,750,10],['years','Earthwork lifetime','seasons',1,15,1]]]
 ];
 export function installHarvest(pause){
  let active=false,m,p,days,series,csvText,chosen=2,t=68,running=false,ticket,then,background,chart,signature;
@@ -163,5 +164,6 @@ export function installHarvest(pause){
   window.scrollTo(0,0)
  };
  preset(true);if(location.hash==='#agriculture')$('ag').click()
- installOutlook(()=>{stop();return {m,p,geoms:series.map(s=>s.geometry)}});
+ const outlook=installOutlook(()=>{stop();return {m,p,geoms:series.map(s=>s.geometry)}});
+ installHybrid(()=>({m,p,...outlook(p)}));
 }

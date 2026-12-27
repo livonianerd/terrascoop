@@ -5,7 +5,7 @@ const money=n=>(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US'
 const pct=n=>(100*n).toFixed(0)+'%';
 const groups=[
  ['Construction and upkeep',[
- ['moonLife','Half-moon service life','yr',1,20,1],['rowLife','Contour service life','yr',1,20,1],
+ ['moonLife','Half-moon service life','yr',1,15,1],['rowLife','Contour service life','yr',1,15,1],
  ['sediment','Sediment per 350 mm','%',0,30,1],['damage','Storm damage rate','%',0,30,1],
  ['repair','Repair effectiveness','%',0,100,5],['repairCost','Repair cost / build','%',0,50,1]]],
  ['Rain and soil history',[
@@ -23,7 +23,7 @@ export function installOutlook(read){
  function reset(){
   for(const k in assumptions)$('s'+k).value=assumptions[k];
   $('smoonLife').value=$('srowLife').value=state.p.years;
-  $('year10').value=20;$('trial10').value=0;$('follow10').value=2
+  $('year10').value=15;$('trial10').value=0;$('follow10').value=2
  }
  function trial(i){return runs[i]??(runs[i]=project(state.m,state.p,a,state.geoms,i))}
  const cells=values=>values.map(x=>'<td>'+x+'</td>').join('');
@@ -35,14 +35,14 @@ export function installOutlook(read){
   canvas.width=width*2;canvas.height=height*2;canvas.style.height=height+'px';g.scale(2,2);
   const lines=[base,s].filter(x=>x.valid).map(x=>[0,...x.years.map(y=>y.total)]);
   const min=Math.floor(Math.min(0,...lines.flat())),max=Math.ceil(Math.max(0,...lines.flat())),step=Math.max(1,(max-min)/4);
-  const x=i=>64+(width-82)*i/20,y=n=>14+(height-45)*(1-(n-min)/(step*4));
+  const x=i=>64+(width-82)*i/15,y=n=>14+(height-45)*(1-(n-min)/(step*4));
   g.font='11px system-ui';g.textAlign='right';
   for(let j=0;j<=4;j++){
    const n=min+j*step,Y=y(n);g.fillStyle='#546862';g.fillText(money(n),59,Y+4);
    g.fillStyle='#dfe8e2';g.fillRect(64,Y,width-82,1)
   }
   g.fillStyle='#899d98';g.fillRect(64,y(0),width-82,1);
-  g.textAlign='center';for(const j of [0,5,10,15,20])g.fillText(j?'Y'+j:'Start',x(j),height-8);
+  g.textAlign='center';for(const j of [0,5,10,15])g.fillText(j?'Y'+j:'Start',x(j),height-8);
   g.fillStyle='#708c85';g.fillRect(x(yr),10,1,height-40);
   lines.forEach((values,i)=>{
    g.strokeStyle=g.fillStyle=i?'#157664':'#b75d25';g.lineWidth=2.5;g.beginPath();
@@ -52,7 +52,7 @@ export function installOutlook(read){
  function show(){
   if(!active)return;
   const res=trial(v('trial10')),s=res[v('follow10')],yr=v('year10'),r=s.years[yr-1],b=res[0].years[yr-1];
-  $('yearOut').textContent=yr+' / 20';$('key10').textContent=s.name+(s.valid?'':' · over limit');
+  $('yearOut').textContent=yr+' / 15';$('key10').textContent=s.name+(s.valid?'':' · over limit');
   graph(s,res[0],yr);
   const row=(label,value)=>'<div class="line">'+label+'<b>'+value+'</b></div>';
   const cash=x=>s.valid?money(x):'—';
@@ -69,9 +69,9 @@ export function installOutlook(read){
   if(lifeKey!==id){
    lifeKey=id;
    $('lifeCaption').textContent=s.name+' · same weather, prices and upkeep rules for every row. Longer life means fewer rebuilds and more years exposed to sediment and damage.';
-   $('sensitivity').innerHTML=[...new Set([1,3,5,10,20,a[life]])].sort((a,b)=>a-b).map(n=>{
+   $('sensitivity').innerHTML=[...new Set([1,3,5,10,15,a[life]])].sort((a,b)=>a-b).map(n=>{
     const z=project(state.m,state.p,{...a,[life]:n},state.geoms,v('trial10'))[s.type];
-    return '<tr class="'+(n===a[life]?'chosen':'')+'">'+cells([n+' yr',Math.ceil(20/n),cash(z.upkeep),z.tonnes.toFixed(2),cash(z.total),cash(z.total-res[0].total)])+'</tr>'
+    return '<tr class="'+(n===a[life]?'chosen':'')+'">'+cells([n+' yr',Math.ceil(15/n),cash(z.upkeep),z.tonnes.toFixed(2),cash(z.total),cash(z.total-res[0].total)])+'</tr>'
    }).join('')
   }
   if(!$('scenarios10').disabled)risk()
@@ -95,7 +95,7 @@ export function installOutlook(read){
    do{trial(i++)}while(i<100&&performance.now()<end);
    if(i<100){setTimeout(chunk,0);return}
    $('scenarios10').disabled=false;risk();
-   $('progress10').textContent='100 simulated weather sequences · 20 seasons each. All systems share the same rain within each sequence.'
+   $('progress10').textContent='100 simulated weather sequences · 15 seasons each. All systems share the same rain within each sequence.'
   }
   setTimeout(chunk,60)
  }
@@ -128,4 +128,5 @@ export function installOutlook(read){
   config=p.years;calculate()
  };
  if(location.hash==='#outlook')button.click()
+ return p=>({a:config?{...a,moonLife:config===p.years?a.moonLife:p.years}:{...assumptions,moonLife:p.years},trial:v("trial10")})
 }

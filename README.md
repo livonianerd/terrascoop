@@ -78,9 +78,9 @@ The basic contour option uses paired rows in a one-meter strip, inspired by [Sou
 
 Run node test-agriculture.mjs to check daily water balance, the five plans, budgets, harvest losses, rain sequences and zero-resource cases. Keep agriculture.mjs and harvest.js in the build directory.
 
-## Phase 10 · Twenty-year restoration budgets
+## Phase 10 · Fifteen-year restoration budgets
 
-[Compare 20 seasons](https://livonianerd.github.io/terrascoop/#outlook). The selected crop and field geometry carry over from Agriculture. Its earthwork lifetime initializes two separate service-life inputs. A selected sequence shows annual cash flows and a comparison against dryland rows. The sensitivity table changes only the selected earthwork life. The Monte Carlo table summarizes 100 identical-across-method synthetic weather paths. No external price or weather feeds are used.
+[Compare 15 seasons](https://livonianerd.github.io/terrascoop/#outlook). The selected crop and field geometry carry over from Agriculture. Its earthwork lifetime initializes two separate service-life inputs. A selected sequence shows annual cash flows and a comparison against dryland rows. The sensitivity table changes only the selected earthwork life. The Monte Carlo table summarizes 100 identical-across-method synthetic weather paths. No external price or weather feeds are used.
 
 The model runs one planting per year. Construction occurs at the start of year 1 and then every L years. Repairs occur between builds when degradation is present and repair effectiveness is positive. Each repair costs the chosen fraction of construction cost. Silt and damage indices accumulate separately with rainfall exposure and reduce effective capture. They are normalized indices, not measured sediment volumes. Repair reduces both indices. Scheduled rebuilding resets them but leaves soil history intact. A service interval is an assumed policy rather than a predicted failure date.
 
@@ -89,3 +89,11 @@ Soil water, nutrient sufficiency and available water capacity persist. Storage g
 Annual rain is lognormal with a selectable coefficient of variation and a fixed rain-day count. The selected Agriculture weather seed controls reproducibility. Results are hypothetical and depend on soil, pricing, staffing, equipment, planting footprint and the simplified yield model. P10 and P90 are empirical percentiles of synthetic outcomes, not confidence bounds. The two exports contain the selected annual ledger and the trial totals. Water depths are mm, money is USD, nutrients are percentages, grain is kg, tonnes is cumulative t, and damage and condition are fractions.
 
 Run node test-lifetime.mjs to check the rainfall generator, soil water continuity, rebuild schedules, maintenance, return metrics and percentile ordering. Keep lifetime.mjs and outlook.js in the source directory.
+
+## Phase 11 · Mechanized hybrid farming
+
+[Open Hybrid](https://livonianerd.github.io/terrascoop/#hybrid) to compare straight 6, 12, 18 and 24 m bands and a matched rows-only field over 15 seasons. Select a row to inspect the layout. Run season animates the planter and combine. Adjust the two minimums to maximize hybrid margin subject to planted area and average delivered runoff.
+
+The one-hectare screen reserves end headlands and a 2 m margin at the top and bottom. Full-width header modules intersecting buffered obstacles are skipped. Fixed wheel strips are deducted once using the union of planter and combine tracks. The rotated outer half disk must fit inside its water strip with clearance. Candidate centers follow the field pitch, staggered on alternating bands. Direction follows the local contour tangent. Obstacles and neighboring sites use conservative circular exclusions. Animation omits transfers between passes. Validate field grades, runoff paths, headland turns, construction logistics and overflow separately.
+
+Both crop zones share weather and the 15-year budget model. Only runoff removed from connected planted rows above each opening can contribute to basin run-on. Projected opening widths are disjoint within a band. Basin crop area uses the inner semicircle. The two root zones evolve independently and delivered water can drain. Straight passes are charged by distance, basin planting and harvesting by site. The build estimate uses Field cost per completed site. Prices and costs are examples. Run node test-hybrid.mjs for geometry, accounting and rainfall checks.

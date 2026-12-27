@@ -1,5 +1,5 @@
 import {season,weather,names} from './agriculture.mjs';
-export const horizon=20;
+export const horizon=15;
 export const assumptions={spread:30,carry:20,moonLife:3,rowLife:3,sediment:6,damage:4,repair:50,repairCost:8,
  depletion:.5,residual:1,storageGain:0,discount:4};
 const clamp=(x,max=1)=>Math.max(0,Math.min(x,max));
@@ -16,7 +16,7 @@ export function calendar(p,a,trial){
 }
 export function project(m,p,a,geometries,trial=0){
  const climate=calendar(p,a,trial);
- return names.map((name,type)=>{
+ return names.slice(0,geometries.length).map((name,type)=>{
   const g=geometries[type],works=g.moon||g.contour;
   const build=g.moon?m.cost:g.contour?p.contourCost:0;
   const life=g.moon?a.moonLife:a.rowLife;
