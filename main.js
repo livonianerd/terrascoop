@@ -254,3 +254,5 @@ mountStorm(()=>{
 
 import {installEngineering} from './mechanical.js';
 installEngineering(()=>play(false));
+import {installField} from './field.js';
+installField(()=>play(false));

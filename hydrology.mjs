@@ -9,12 +9,14 @@ export function terrain(slope, sample){
  return z
 }
 export class Plot{
- constructor(bed){
-  this.bed=bed;this.water=new Float64Array(size);
+ constructor(bed,side=N,cell=dx){
+  this.side=side;this.cell=cell;
+  if(bed.length!==side*side)throw Error("Grid dimensions do not match");
+  this.bed=bed;this.water=new Float64Array(bed.length);
   this.seconds=this.rain=this.out=this.soaked=0
  }
  step(rate,capacity,duration){
-  const w=this.water,b=this.bed,add=this.seconds<duration*60?rate/1800000:0,limit=capacity/1800000;
+  const N=this.side,size=N*N,w=this.water,b=this.bed,add=this.seconds<duration*60?rate/1800000:0,limit=capacity/1800000;
   this.rain+=add*size;
   let soaked=0;
   for(let i=0;i<size;i++){
@@ -34,12 +36,12 @@ export class Plot{
     w[i]-=flow;w[j]+=flow
    }
   }
-  // Open low edge at x=-4. No upstream inflow or lateral exchange.
+  // Open low edge at column zero. No upstream inflow or lateral exchange.
   for(let i=0;i<size;i+=N){this.out+=w[i];w[i]=0}
   this.seconds+=2
  }
  stats(){
-  const L=area*1000;
+  const L=this.cell**2*1000;
   return {rain:this.rain*L,out:this.out*L,soaked:this.soaked*L,stored:this.water.reduce((a,b)=>a+b,0)*L}
  }
 }
