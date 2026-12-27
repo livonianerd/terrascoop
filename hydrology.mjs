@@ -15,7 +15,7 @@ export class Plot{
   this.bed=bed;this.water=new Float64Array(bed.length);
   this.seconds=this.rain=this.out=this.soaked=0
  }
- step(rate,capacity,duration){
+ step(rate,capacity,duration,flux){
   const N=this.side,size=N*N,w=this.water,b=this.bed,add=this.seconds<duration*60?rate/1800000:0,limit=capacity/1800000;
   this.rain+=add*size;
   let soaked=0;
@@ -28,11 +28,13 @@ export class Plot{
   const reverse=this.seconds%4!==0;
   for(let axis=0;axis<2;axis++){
    const stride=(axis===0)!==reverse?1:N;
+   const transfers=flux?.[stride===1?1:0];
    for(let k=0;k<size-stride;k++){
     const i=reverse?size-stride-1-k:k;
     if(stride===1&&i%N===N-1)continue;
     const j=i+stride;
     const flow=Math.max(-w[j],Math.min(w[i],.45*(b[i]-b[j]+w[i]-w[j])));
+    if(transfers)transfers[i]=flow;
     w[i]-=flow;w[j]+=flow
    }
   }

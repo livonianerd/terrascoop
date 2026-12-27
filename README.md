@@ -48,8 +48,18 @@ The illustrative budget uses a common 8 × 8 m grid per pass, 12 seconds of repo
 
 [Open the field planner](https://livonianerd.github.io/terrascoop/#field). Run the route, scrub the timeline or choose Finish. Run field storm advances to the finished layout and calculates two complete field water balances. The blue overlay is remaining surface water. The CSV lists pivot positions in meters east and south of the top-left corner. It has no georeference and is for simulation only.
 
-The generated height in meters is grade × (100 − south + lateral offset). The seed shifts two sinusoidal components. Solving for constant height yields exact contours. Sites alternate by half a horizontal pitch and the route reverses on successive rows. The planner excludes sites within 5 m of a boundary or where bounding disks of the earthworks overlap. It uses geometric placement rather than runoff optimization. Straight links connect successive sites without vehicle collision or turning constraints.
+The generated height in meters is grade × (100 − south + lateral offset). The seed shifts two sinusoidal components. Solving for constant height yields exact contours. Sites alternate by half a horizontal pitch and the route reverses on successive rows. The planner excludes sites within 10 m of a boundary or where bounding disks of the earthworks overlap. It uses geometric placement rather than runoff optimization. Phase 8 adds curvature and obstacle checks to each connection.
 
 The half-moon geometry comes from Excavator. Spacing and operating inputs come from Engineering. Field treats reposition time as setup at each site, adding explicit travel distance divided by speed. No depot travel is included. The Storm tab supplies rain, duration, infiltration and slope. Each 40 cm cell is sampled at nine points to estimate the excavation. The berm volume is normalized per cut. The flow solver uses the same illustrative two-second rule as the small plots at a different spatial resolution. These results are grid dependent and cannot be extrapolated to real farm performance.
 
 Run `node test-mission.mjs` to check site clearance, equal elevation, traversal order, timing and soil and water conservation. Source files field.js and mission.mjs are required for rebuilding.
+
+## Phase 8 · 3D field operations
+
+[Open Field](https://livonianerd.github.io/terrascoop/#field). Use Chase at 1× or 5× to inspect the moving lift, sweep and steering. Switch to Drone for an orbitable field overview, or Map for obstacle buffers. The white line follows the rear axle. Run field storm finishes the layout, animates rain and routes water across the hectare. Blue shading indicates surface water, and short streaks illustrate the local direction of sampled cell transfers. Streak length does not represent velocity.
+
+The planner uses the tractor's 2.32 m wheelbase, a rear axle 1.46 m ahead of the attachment and a configurable minimum rear-axle turn radius. Each connection tests four circular arc–tangent–arc combinations in forward and reverse, selecting the shortest clear candidate. Sites without a candidate are skipped. The turn radius is enforced in plan view. Gear changes are allowed at stops only. The time and cost estimate uses rear-axle arc lengths, plus site setup and excavation time.
+
+The planner reserves a 10 m site margin and samples clearance at intervals of at most 24 cm against a 4.7 m disk around the axle. Tree and rock positions are fixed for each seed. They do not affect hydrology. This is a simulation with no dynamic obstacles, steering-rate control, grade stability calculation, collision checks against earlier berms or full vehicle dynamics. The planner does not guarantee maximum coverage or a globally shortest path. CSV exports describe excavation centers only.
+
+Run node test-mission.mjs for routing, clearance, timing and conservation checks, plus node test-water.mjs and node test-engineering.mjs for the other tabs.

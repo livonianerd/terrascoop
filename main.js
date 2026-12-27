@@ -255,4 +255,32 @@ mountStorm(()=>{
 import {installEngineering} from './mechanical.js';
 installEngineering(()=>play(false));
 import {installField} from './field.js';
-installField(()=>play(false));
+installField(()=>play(false),fieldTractor);
+
+// Share geometries with the excavator, but animate a separate rig on the hillside.
+function fieldTractor(){
+ const copy=carrier.clone(),original=[],nodes=[];
+ carrier.traverse(o=>original.push(o));copy.traverse(o=>{nodes.push(o);o.visible=true});
+ const clone=o=>nodes[original.indexOf(o)];
+ copy.position.set(0,0,0);copy.rotation.set(0,0,0);
+ const hydraulic=carrier.children.filter(o=>o===turret)[0].children.filter(o=>o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters.height===1);
+ function animate(q,p,wheelbase){
+  const h=.32-(.32+p.D)*(q.depth||0),r=p.R;
+  clone(turret).rotation.y=(q.sweep||0)*pi/2;
+  clone(arm).rotation.z=-Math.atan2(h,r);
+  clone(inner).scale.x=Math.hypot(r,h)-1.35;clone(inner).position.x=-1.35-clone(inner).scale.x/2;
+  clone(wrist).position.set(-r,h,0);clone(blade).rotation.y=-p.B*pi/180;
+  const u=new V(0,.52,0),v=new V(-1.23,.12,0).applyQuaternion(clone(arm).quaternion);
+  hydraulic.forEach((o,i)=>{
+   const part=clone(o),tip=i?v:u.clone().lerp(v,.72/u.distanceTo(v));
+   part.scale.y=u.distanceTo(tip);part.position.lerpVectors(u,tip,.5);
+   part.quaternion.setFromUnitVectors(new V(0,1,0),tip.clone().sub(u).normalize())
+  });
+  for(const foot of feet)clone(foot).position.y=.3*(1-(q.deploy||0));
+  for(const [wheel,radius] of wheels){
+   const k=q.curvature||0,steer=radius<.7?Math.atan2(wheelbase*k,1-wheel.position.z*k):0;
+   clone(wheel).rotation.set(0,-steer,-q.roll/radius,'YXZ')
+  }
+ }
+ return {rig:copy,animate}
+}

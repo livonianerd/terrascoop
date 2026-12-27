@@ -1,10 +1,14 @@
 import {defaults} from './engineering.mjs';
 import {plan,position,fieldStorm,side,index} from './mission.mjs';
-export function installField(pause){
+import {makeView} from './field3d.js';
+export function installField(pause,tractor){
+ const flux=[new Float32Array(side*side),new Float32Array(side*side)];
+ let view,mode='chase',waterDepth=null,seconds=-1;
+
  const $=id=>document.getElementById(id),v=id=>+$(id).value;
  const canvas=$('map'),ctx=canvas.getContext('2d'),base=document.createElement('canvas');
  base.width=base.height=1100;
- const options=['seed','relief','fPitch','fRows','travel'];
+ const options=['seed','relief','fPitch','fRows','travel','turn','barriers'];
  let m,key,time=0,playing=false,previous=0,frame,water=null,task=0,active=false;
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
  const row=(k,val)=>'<div class="line">'+k+'<b>'+val+'</b></div>';
@@ -29,9 +33,13 @@ export function installField(pause){
    g.lineWidth=.15;g.strokeStyle='#46655092';g.stroke()
   }
   if($('route').checked){
-   g.beginPath();for(const q of m.sites)g.lineTo(q.x,q.y);
+   g.beginPath();for(const leg of m.legs)for(const q of leg.path?.points||[])g.lineTo(q.ax,q.ay);
    g.strokeStyle='#fffef4';g.lineWidth=.42;g.stroke();
    g.setLineDash([.7,.5]);g.lineWidth=.18;g.strokeStyle='#315047';g.stroke()
+  }
+  for(const o of m.obstacles){
+   g.beginPath();g.arc(o.x,o.y,o.r+4.7,0,2*Math.PI);g.fillStyle='#b441151a';g.fill();
+   g.beginPath();g.arc(o.x,o.y,o.r,0,2*Math.PI);g.fillStyle=o.tree?'#245331':'#665649';g.fill()
   }
   g.restore();g.fillStyle='#294f43';g.font='bold 1.9px monospace';
   g.fillText(m.p.slope?'HIGH EDGE  ·  '+m.p.slope+'% GRADE':'FLAT GROUND',0,-1.5);
@@ -66,23 +74,27 @@ export function installField(pause){
    }
    ctx.restore()
   }
-  $('mapStatus').textContent=q.state+' · '+q.done+'/'+m.sites.length+' · '+clock(time*100/m.p.util);
+  if(active&&mode!=='map'){
+   if(!view)view=makeView($('hillside'),tractor);
+   view.draw(m,q,waterDepth,seconds,$('route').checked,flux)
+  }
+  $('mapStatus').textContent=waterDepth?(seconds<m.p.duration*60?'Rain':'Drainage')+' · '+(seconds/60).toFixed(1)+' min':q.state+' · '+q.done+'/'+m.sites.length+' · '+clock(time*100/m.p.util);
   $('scrub').value=10000*time/m.seconds;
  }
  function stop(){playing=false;cancelAnimationFrame(frame);$('go').textContent=time>=m.seconds?'Replay':time?'Resume':'Run mission'}
  function clearStorm(){
-  task++;water=null;$('simulate').disabled=false;$('simulate').textContent='Run field storm';
+  task++;water=null;waterDepth=null;seconds=-1;$('simulate').disabled=false;$('simulate').textContent='Run field storm';
   $('farmTable').innerHTML='';$('farmSummary').textContent='Run the storm to compare untreated ground with the complete plan.'
  }
  function refresh(){
   const p=params(),next=JSON.stringify(p);
   if(next===key){draw();return}
   key=next;m=plan(p);time=0;stop();clearStorm();
-  options.forEach((k,i)=>$(k+'Val').textContent=p[k]+['',' m',' m',' m',' m/s'][i]);
+  options.forEach((k,i)=>$(k+'Val').textContent=p[k]+['',' m',' m',' m',' m/s',' m',''][i]);
   const valid=!m.mech.issues.length;
   $('totals').innerHTML=row('Sites / rows',m.sites.length+' / '+m.rows.length)+row('Route',fmt(m.distance)+' m')+
     row('Work time',valid?clock(m.hours*3600):'—')+row('Fuel',valid?fmt(m.fuel)+' L':'—')+row('Field cost',valid?'$'+fmt(m.cost):'—');
-  $('limits').textContent=(valid?'':('Over limit · '+m.mech.issues.join(', ')+'. Preview only. '))+m.rejected+' candidate sites skipped for overlap or boundary clearance.';
+  $('limits').textContent=(valid?'':('Over limit · '+m.mech.issues.join(', ')+'. Preview only. '))+m.rejected+' candidates excluded for clearance. '+m.skipped+' more skipped without a clear turning path.';
   $('farmShape').textContent=p.R+' m radius · '+Math.round(p.D*100)+' cm depth · '+p.slope+'% slope';
   $('weather').textContent=p.rate+' mm/h for '+p.duration+' min · '+p.capacity+' mm/h infiltration · 15 min drainage';
   terrain();draw()
@@ -105,27 +117,49 @@ export function installField(pause){
  for(const k of options)$(k).oninput=()=>{
   $('v-pitch').value=v('fPitch');$('v-rows').value=v('fRows');refresh()
  };
+ function changeMode(next){
+  mode=next;$('mapBox').hidden=next!=='map';$('hillside').hidden=next==='map';
+  for(const id of ['mapView','chase','drone'])$(id).classList.toggle('active',(id==='mapView'?'map':id)===next);
+  draw();if(next!=='map')view.set(next)
+ }
+ $('mapView').onclick=()=>changeMode('map');$('chase').onclick=()=>changeMode('chase');$('drone').onclick=()=>changeMode('drone');
  $('simulate').onclick=()=>{
+  if(mode==='chase')changeMode('drone');
   seek(m.seconds);const token=task,{p}=m,plots=fieldStorm(m),end=(p.duration+15)*60;
   $('simulate').disabled=true;$('farmSummary').textContent='Routing water across both fields…';
+  let lastPaint=0,painted=-Infinity;
+  water=document.createElement('canvas');water.width=water.height=side;
+  const g=water.getContext('2d'),pixels=g.createImageData(side,side);
+  function updateWater(){
+   waterDepth=plots[1].water;seconds=plots[1].seconds;
+   for(let x=0;x<side;x++)for(let y=0;y<side;y++){
+    const i=4*(y*side+x),d=waterDepth[index(x,y)];
+    pixels.data[i]=15;pixels.data[i+1]=111;pixels.data[i+2]=171;pixels.data[i+3]=Math.min(235,d*14000)
+   }
+   g.putImageData(pixels,0,0);draw()
+  }
   function chunk(){
    if(token!==task)return;
    const deadline=performance.now()+16;
-   do{for(const plot of plots)plot.step(p.rate,p.capacity,p.duration)}while(plots[0].seconds<end&&performance.now()<deadline);
+   do{
+    plots[0].step(p.rate,p.capacity,p.duration);
+    plots[1].step(p.rate,p.capacity,p.duration,plots[0].seconds%12===0||plots[0].seconds===end?flux:null)
+   }while(plots[0].seconds<end&&performance.now()<deadline);
    $('simulate').textContent=Math.floor(plots[0].seconds/end*100)+'%';
-   if(plots[0].seconds<end){setTimeout(chunk,0);return}
+   if(plots[0].seconds<end){
+    if(active&&performance.now()-lastPaint>110&&plots[0].seconds-painted>=end/48){
+     painted=plots[0].seconds;
+     lastPaint=performance.now();updateWater();
+     $('farmSummary').textContent=(seconds<p.duration*60?'Raining':'Draining')+' · '+(seconds/60).toFixed(1)+' min · '+fmt(plots[1].stats().out/1000)+' m³ runoff from treated field'
+    }
+    setTimeout(chunk,0);return
+   }
    const totals=plots.map(p=>p.stats());
    $('farmTable').innerHTML=[['rain','Rainfall'],['soaked','Infiltrated'],['stored','On surface'],['out','Runoff']].map(([k,name])=>
     '<tr><td>'+name+'</td>'+totals.map(t=>'<td>'+(t[k]/1000).toFixed(2)+'</td>').join('')+'</tr>').join('');
    const diff=(totals[0].out-totals[1].out)/1000;
    $('farmSummary').textContent=(Math.abs(diff)<.005?'No measurable runoff difference.':Math.abs(diff).toFixed(2)+' m³ '+(diff>0?'less':'more')+' runoff after excavation.')+' Blue shows surface water after drainage.';
-   water=document.createElement('canvas');water.width=water.height=side;
-   const g=water.getContext('2d'),pixels=g.createImageData(side,side);
-   for(let x=0;x<side;x++)for(let y=0;y<side;y++){
-    const i=4*(y*side+x),d=plots[1].water[index(x,y)];
-    pixels.data.set([15,111,171,Math.min(235,d*14000)],i)
-   }
-   g.putImageData(pixels,0,0);draw();$('simulate').disabled=false;$('simulate').textContent='Run again'
+   updateWater();$('simulate').disabled=false;$('simulate').textContent='Run again'
   }
   requestAnimationFrame(chunk)
  };
