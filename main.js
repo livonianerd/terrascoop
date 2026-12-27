@@ -251,3 +251,6 @@ mountStorm(()=>{
  [manual,t,swale]=saved;pose();
  return surfaces;
 });
+
+import {installEngineering} from './mechanical.js';
+installEngineering(()=>play(false));

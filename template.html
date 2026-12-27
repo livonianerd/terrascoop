@@ -12,8 +12,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,asi
 #rainPlay{background:#145c70;color:white}.balance{padding:12px 18px 20px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 0;border-bottom:1px solid #e8eeeb}th:first-child,td:first-child{text-align:left}#saving{background:#e2f1f4;color:#134c60;border-radius:9px;padding:10px}#stormPane details{margin:16px 0}#stormPane section{padding-top:4px}
 @media(max-width:960px){.stormgrid{grid-template-columns:1fr}#field{height:44vw;min-height:225px}header small{display:none}.key span{display:none}.tag{font-size:12px}#stormPane section{padding:8px}#stormPane section input{order:4;flex-basis:100%}.balance{padding:12px;font-size:13px}table{font-size:12px}.intro h1{font-size:22px}header strong{font-size:19px}.tabs button{font-size:13px;padding:8px}}
 @media(max-width:550px){.tag{font-size:11px;padding:4px 5px}#field{min-height:190px}.balance{padding:9px}table{font-size:11px}#geometry{font-size:12px}}
+#engineeringPane .comparison{display:grid;grid-template-columns:1fr 335px;gap:16px;align-items:start}
+#engineeringPane article{padding:20px}#cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.score{padding:16px;background:#f0f5f1;border-radius:12px}.score h2{margin:2px 0;font:600 28px system-ui}.score p{min-height:24px;margin:6px 0 12px}
+.score .line{font-size:13px;font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:2px}.score b{font-weight:600}
+.meter{height:6px;background:#dce5dd;border-radius:4px;overflow:hidden;margin:5px 0 12px}.meter div{height:100%}
+.engNote{margin:14px 0;font-size:13px;color:#546862}#engineeringPane td{font-variant-numeric:tabular-nums}#loads th{color:#176457;background:#edf4f0;padding:8px}#engineeringPane details{padding:13px 0;border-top:1px solid #dbe5df}#engineeringPane a{color:#14675e}#layoutWarning{color:#a34011}#engShape{margin-top:-8px}
+@media(max-width:920px){#engineeringPane .comparison{grid-template-columns:1fr}#engineeringPane aside{grid-row:1}#engineeringPane article{padding:12px}#variables label{margin:8px 0}#engineeringPane aside .stats{font-size:12px;line-height:1.5}}
+@media(max-width:550px){header{flex-wrap:wrap;padding:10px 0}header .tabs{width:100%}header button{flex:1}.score{padding:9px}.score h2{font-size:19px}.score .line,.score p{font-size:12px}#cards{gap:6px}.score .line b{width:100%}#engineeringPane td:first-child{width:48%}#engineeringPane .intro h1{font-size:20px}#engineeringPane aside{padding:12px}}
 </style>
-<header><strong><i></i>TerraScoop</strong><small>Contours / 05</small><div class="tabs"><button id="exc" class="active">Excavator</button><button id="wet">Storm</button></div></header>
+<header><strong><i></i>TerraScoop</strong><small>Engineering / 06</small><div class="tabs"><button id="exc" class="active">Excavator</button><button id="wet">Storm</button><button id="eng">Engineering</button></div></header>
 <main><article><div id="view"><nav><button class="active">Orbit</button><button>Plan</button><button>Side</button><button>Blade</button></nav><div class="hint">Drag to rotate · Scroll or pinch to zoom</div></div>
 <section><button id="run">Run cycle</button><button id="reset">Reset</button><input type=range id="time" aria-label="Cycle time" min=0 max=20 step=.01 value=0><select id="speed" aria-label="Playback rate"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></section><div class="earth"><div><small>Earthworks</small><div class="line">Excavated <b id="removed"></b></div><div class="line">Deposited <b id="placed"></b></div><div class="line">Berm peak <b id="peak"></b></div><div class="line">Cut width <b id="width"></b></div></div>
 <div><small>Mid-cut section · 2 m span</small>
@@ -55,4 +62,27 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,asi
 <button id="edit">Edit excavation</button></aside></div>
 <details><summary>How the storm model works</summary><p>All three plots start dry. The swale follows a level contour with open space beyond each end. Comparisons use equal plot areas, not necessarily equal excavation volumes. Each receives uniform rainfall on a 64 × 64 grid. Every two seconds, water infiltrates up to the selected constant rate. Water then moves between neighboring cells according to differences in water surface elevation. The downhill boundary drains freely, the other three edges are closed. There is no inflow from outside the plot.</p><p>Blue shows surface water, including shallow runoff. Terrain height is doubled for visibility. The animation compresses time and the rain streaks are illustrative. This simplified routing model is uncalibrated. It omits erosion, changing soil saturation, vegetation and groundwater. Use it to compare scenarios, not to size earthworks. Totals are rounded independently.</p></details>
 </div>
+<div id="engineeringPane" hidden>
+<div class="intro"><div><small>Mechanical screening · illustrative inputs</small><h1>Can the tractor run the attachment?</h1></div><button id="editShape">Edit excavation</button></div>
+<p id="engShape"></p>
+<div class="comparison">
+<article>
+<div id="cards"></div>
+<div class="engNote">Bars show demand against available capacity. Flow above capacity slows the pass. Pressure, power or pull above capacity suppresses the cost estimate.</div>
+<table><thead><tr><th>Calculated demand</th><th>Half-moon</th><th>Swale</th></tr></thead><tbody id="loads"></tbody></table>
+<p>¹ Highest average flow of any phase at the animation’s target speed. The calculator extends flow-limited phases. The 3D animation keeps its original timing.</p>
+</article>
+<aside><div class="line"><small>Assumptions</small><button id="restore">Reset inputs</button></div>
+<p>Use measured values for your soil and tractor when available. These defaults are examples.</p>
+<div id="variables"></div>
+<p id="layoutWarning"></p>
+<div class="stats"><b>Before choosing equipment</b><br>Check actual soil loads, simultaneous pump pressure and flow, traction, overturning stability, hitch ratings, and component strength. The model does not certify a machine or predict structural failure.</div></aside>
+</div>
+<details><summary>How loads and costs are calculated</summary>
+<p>Steady draft equals specific draft times the worked cross section. The tapered channel uses 72% of projected blade width times depth. A multiplier estimates higher loads. The equivalent weight and assumed downward soil force act at the blade. For a half-moon the horizontal force acts tangentially, producing slew torque and boom torsion. For a swale the force acts along the travel axis, adding to the pitch moment through the vertical offset. Lateral blade forces are omitted.</p>
+<p>The cylinder retracts to lift. At cutting depth, pitch moment divided by the perpendicular distance from the boom pivot to the pin line gives cylinder force. Minimum bore uses the selected rod diameter and pressure. Pin travel is the span change between the cut and 32 cm clearance. The model assumes 90% cylinder efficiency, 90% each for motor torque, motor volumetric and reduction gear efficiencies, 85% pump efficiency and 65% engine-to-drawbar efficiency.</p>
+<p>Power is the larger of loaded cutting and lift demand at the adjusted speeds. Tractor accessories, rolling resistance, return loads, pressure drops, cooling, stabilizers and transient spikes are excluded. Available drawbar pull is an independent input. Power alone cannot select a tractor.</p>
+<p>Each treated spot or segment occupies one spacing rectangle. Passes per hectare equal 10,000 divided by its area in square meters. Cycle and reposition time are divided by field efficiency. Average fuel use in L/h is an input, multiplied by hours per hectare. Hourly machine and labor cost excludes fuel. Results exclude any costs omitted from the hourly rate, including development or purchase costs. This comparison assumes identical field layouts and hourly rates.</p>
+<p>References &nbsp; <a href="https://www.sciencedirect.com/science/article/pii/S0167198704001473">Specific draft study</a> · <a href="https://www.parker.com/content/dam/Parker-com/Literature/Accumulator---Cooler-Division---Americas/Catalogs---Bulletins/GAD-HY10-1630-5-2012/ACD_CoolerCatalog_HY10_1700.pdf#page=43">Parker hydraulic equations</a> · <a href="https://www.extension.iastate.edu/AGDm/crops/pdf/a3-29.pdf">Iowa State machinery costs</a></p>
+</details></div>
 <script>/*BUNDLE*/</script></html>
