@@ -1,3 +1,4 @@
+import {installImpact} from './impact-view.js';
 import {installHybrid} from './hybrid-view.js';
 import {installOutlook} from './outlook.js';
 import {cropTypes,settings,names,weather,layout,season} from './agriculture.mjs';
@@ -166,4 +167,5 @@ export function installHarvest(pause){
  preset(true);if(location.hash==='#agriculture')$('ag').click()
  const outlook=installOutlook(()=>{stop();return {m,p,geoms:series.map(s=>s.geometry)}});
  installHybrid(()=>({m,p,...outlook(p)}));
+ installImpact();
 }

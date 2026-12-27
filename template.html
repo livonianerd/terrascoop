@@ -50,8 +50,28 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,asi
 #stats11 p,#stats11 small,#stats11 h2{grid-column:1/-1}
 @media(max-width:980px){header,header .tabs{flex-wrap:wrap}}
 @media(max-width:570px){header .tabs{grid-template-columns:repeat(4,1fr)}header .tabs button{padding:8px 2px;font-size:11px}#time11{flex-basis:100%}}
+
+.jump16{display:none}@media(max-width:1100px){.jump16{display:block}}
+#impactPane .line,#tabs16{flex-wrap:wrap}
+#tabs16 button{flex:1;white-space:nowrap}
+#metric16{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+#metric16 div{background:#fff;padding:14px;border-radius:12px}
+#metric16 div:first-child{background:#164d42;color:#fff}
+#metric16 div:first-child small{color:#b5dbcc}
+#metric16 b{display:block;font-size:clamp(19px,2vw,28px)}
+#impactPane th,#impactPane td{padding:7px;white-space:nowrap}
+#impactPane tr.chosen{background:#e7f2e7}
+#annual16{max-height:380px}#annual16 th{position:sticky;top:0;background:white}
+#impactPane h2{margin:0;font-size:20px}
+#impactPane details{padding:10px 0;border-top:1px solid #dde4dd}
+#impactPane svg{display:block;width:100%;margin:12px auto}
+#impactPane canvas{height:auto;max-width:480px;margin:auto;touch-action:pan-y;cursor:crosshair}
+#impactPane .tip{background:#e6f1ec;padding:12px;border-radius:8px}
+#impactPane a{color:#006659}
+@media(max-width:1240px){header small{display:none}header,header .tabs{flex-wrap:wrap}}
+@media(max-width:740px){#metric16{grid-template-columns:repeat(2,1fr)}#metric16 div{padding:9px}#tabs16 button{padding:8px;font-size:12px}#impactPane aside{padding:12px}#impactPane select{max-width:100%}}
 </style>
-<header><strong><i></i>TerraScoop</strong><small>Land restoration / 11</small><div class="tabs"><button id="exc" class="active">Excavator</button><button id="wet">Storm</button><button id="eng">Engineering</button><button id="farm">Field</button><button id="ag">Agriculture</button><button id="future">15 years</button><button id="hybrid">Hybrid</button></div></header>
+<header><strong><i></i>TerraScoop</strong><small>Land restoration / 16</small><div class="tabs"><button id="exc" class="active">Excavator</button><button id="wet">Storm</button><button id="eng">Engineering</button><button id="farm">Field</button><button id="ag">Agriculture</button><button id="future">15 years</button><button id="hybrid">Hybrid</button><button id="impact">Impact</button></div></header>
 <main><article><div id="view"><nav><button class="active">Orbit</button><button>Plan</button><button>Side</button><button>Blade</button></nav><div class="hint">Drag to rotate · Scroll or pinch to zoom</div></div>
 <section><button id="run">Run cycle</button><button id="reset">Reset</button><input type=range id="time" aria-label="Cycle time" min=0 max=20 step=.01 value=0><select id="speed" aria-label="Playback rate"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></section><div class="earth"><div><small>Earthworks</small><div class="line">Excavated <b id="removed"></b></div><div class="line">Deposited <b id="placed"></b></div><div class="line">Berm peak <b id="peak"></b></div><div class="line">Cut width <b id="width"></b></div></div>
 <div><small>Mid-cut section · 2 m span</small>
@@ -214,4 +234,22 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}article,asi
 <p>Pass charges cover planting and harvest by working distance. Basin work uses a separate small machine or hand crew. Build cost scales with the Field plan’s mean cost per basin. Crop inputs, losses, repair, rebuilding and discounting follow Agriculture and 15 years. No separate turn or transport cost is included.</p>
 <p>Illustrative planning model. Animation jumps between passes. It does not validate turning paths, slopes, construction access, overflow safety or local yields. Check these separately before field use.</p></details></article>
 </div><aside><div class="line"><small>Layout controls</small><button id="reset11">Reset</button></div><div id="controls11"></div></aside></div></div>
+<div hidden id="impactPane">
+<div class="intro"><div><small>12–16 / Sorghum · 15 seasons</small><h1>From contour ridges to food supply</h1></div>
+<button class="jump16" id="settings16">Edit settings ↓</button><select id="weather16" aria-label="Weather scenario"><option value="history">Koutiala · 2009–2023</option><option value="drought">Koutiala + drought</option><option value="synthetic">100 synthetic sequences</option></select></div>
+<div id="tabs16" class="tabs"></div>
+<div id="metric16" aria-live="polite"></div>
+<div class="longGrid"><div style="min-width:0"><article id="view16"></article>
+<article class="comparison9"><div class="line"><h2>Annual ledger</h2><button id="csv16">Export CSV</button></div><div class="agScroll" id="annual16"></div></article>
+</div><aside><div class="line"><small>Scenario settings</small><button id="reset16">Reset</button></div><div id="controls16"></div><button class="jump16" id="back16">Results ↑</button></aside></div>
+<article class="comparison9"><details><summary>Model, limitations and data credits</summary>
+<h3>Farm comparison</h3>
+<p>This independent sorghum study keeps its own settings. All results cover 15 seasons. Dryland and ridge plans share the same daily weather and crop response. Square fields reserve headlands at both ends and fit whole bands only. Header and planter are nominal pass widths. The outer tool must clear the protected edge in practice. No steering, implement clearance, drainage or erosion safety is certified. The map is a regional screen, not a machine route.</p>
+<p>Ridge cost scales with length at the stated cost per hectare at 12 m spacing. Operations include both passes and end turns. Annual maintenance costs a fraction of initial build and halves accumulated silt and damage when funded. Rebuilds replace maintenance. Inputs cost $160 per planted ha, loss is 8%. Construction and repairs are paid at the start of each year, other flows at harvest. NPV discounts these flows. No taxes, salvage, finance, land rent or nationwide logistics are included.</p>
+<p>Each planted strip can recover only its own 30% runoff. Recapture scales inversely with spacing, capped at 100%, then falls with silt and damage. This assumed response needs field trials. Water capacity starts at 110 mm. Initial nutrient sufficiency is 65% and falls by 0.5 points per tonne grown per planted hectare before avoided depletion. Soil loss scales with rain, slope and uncaptured runoff. Topsoil mass is assumed to be 2,600 t/ha. Carbon loses 1% annually plus erosion export and gains residue carbon and amendments. Capacity changes per tonne of carbon relative to start, bounded at 55–165 mm. Stocks are per planted hectare. No carbon credits are counted.</p>
+<h3>National interpretation</h3>
+<p>Annual USDA production is the reference. Weather stress changes the dryland baseline on eligible land using the modeled difference from historical dryland times the transfer fraction. On adopted hectares, the paired yield change is multiplied by transfer and delivery fractions. Domestic use includes feed and nonfood uses. The gap is use minus available domestic production, floored at zero, before trade or stocks. This is a supply indicator. It cannot predict hunger, malnutrition, deaths or IPC famine classifications. No regional weather diversity, market, distribution or displacement model is included. Synthetic years are matched to national years by position and display means before the gap calculation.</p>
+<h3>Offline data · Mali</h3>
+<p>Daily June 1–September 28 UTC precipitation from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a>, ERA5 reanalysis, grid 12.5° N, 5.5° W. Contains modified Copernicus Climate Change Service information. Neither the European Commission nor ECMWF is responsible for this use. Elevation from <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles / Skadi</a>, NASA SRTM via AWS, averaged to two arc seconds. National sorghum yield from <a href="https://ourworldindata.org/grapher/sorghum-yield">FAO via Our World in Data</a>, converted to kg/ha. Rainfall and yield are adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Harvested area, production and domestic use from <a href="https://apps.fas.usda.gov/psdonline/downloads/psd_grains_pulses_csv.zip">USDA FAS PSD</a> by market year. These sources differ in spatial scale and reporting definitions. The yield series is a benchmark only. <a href="https://github.com/livonianerd/terrascoop/blob/main/data16.py">Data preparation</a></p>
+</details></article></div>
 <script>/*BUNDLE*/</script></html>
